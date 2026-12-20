@@ -8,7 +8,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from aiohasupervisor import SupervisorError
 from aiohasupervisor.models import InterfaceType
-from homeassistant.components.hassio.const import DATA_COMPONENT
 from homeassistant.components.hassio.handler import HassioAPIError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryDisabler, ConfigEntryState
@@ -17,11 +16,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
-from pytest_homeassistant_custom_component.components.diagnostics import (
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
-from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
+from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.wildflame.const import (
     CONF_WIFI_INTERFACE,
@@ -62,10 +61,10 @@ def supervisor(hass: HomeAssistant):
     client.network.access_points = AsyncMock(return_value=[SimpleNamespace(ssid=SSID)])
     hassio = MagicMock()
     hassio.send_command = AsyncMock(return_value={"result": "ok"})
-    hass.data[DATA_COMPONENT] = hassio
     with (
         patch("custom_components.wildflame.wifi.is_hassio", return_value=True),
         patch("custom_components.wildflame.wifi.get_supervisor_client", return_value=client),
+        patch("custom_components.wildflame.wifi.get_supervisor_passthrough_client", return_value=hassio),
     ):
         yield SimpleNamespace(client=client, send_command=hassio.send_command)
 

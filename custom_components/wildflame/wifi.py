@@ -28,8 +28,7 @@ from aiohasupervisor import SupervisorError
 from aiohasupervisor.models import InterfaceType
 
 from homeassistant.components.hassio import get_supervisor_client
-from homeassistant.components.hassio.const import DATA_COMPONENT
-from homeassistant.components.hassio.handler import HassioAPIError
+from homeassistant.components.hassio.handler import HassIO, HassioAPIError
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_PASSWORD
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -40,6 +39,17 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util.hass_dict import HassKey
 
 from .const import CONF_WIFI_INTERFACE, CONF_WIFI_SSID, DOMAIN, WIFI_CHECK_INTERVAL_SECONDS
+
+try:
+    from homeassistant.components.hassio.handler import get_supervisor_passthrough_client
+except ImportError:
+    # Home Assistant before 2026.12 keeps one shared handler in hass.data instead.
+    from homeassistant.components.hassio.const import DATA_COMPONENT  # type: ignore[attr-defined]
+
+    def get_supervisor_passthrough_client(hass: HomeAssistant) -> HassIO:
+        handler: HassIO = hass.data[DATA_COMPONENT]
+        return handler
+
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -316,7 +326,7 @@ class WifiWatchdog:
         )
         # Same settings as the README asks for. Sent as raw JSON: aiohasupervisor names the Wi-Fi
         # security field "method", but the Supervisor expects "auth".
-        await self._hass.data[DATA_COMPONENT].send_command(
+        await get_supervisor_passthrough_client(self._hass).send_command(
             f"/network/interface/{interface}/update",
             payload={
                 "enabled": True,
